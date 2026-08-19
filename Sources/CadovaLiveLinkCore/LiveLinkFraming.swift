@@ -25,34 +25,26 @@ public enum LiveLinkFraming {
 
     /// Parses a `headerSize`-byte header, returning the length of the payload that follows.
     public static func parseHeader(_ data: Data) throws -> Int {
-        let magicValue = readUInt32(data, at: 0)
+        let magicValue = readInteger(UInt32.self, data, at: 0)
         guard magicValue == magic else { throw FramingError.invalidMagic }
 
-        let versionValue = readUInt32(data, at: 4)
+        let versionValue = readInteger(UInt32.self, data, at: 4)
         guard versionValue == protocolVersion else { throw FramingError.unsupportedVersion(versionValue) }
 
-        return Int(readUInt64(data, at: 8))
+        return Int(readInteger(UInt64.self, data, at: 8))
     }
 
     public static func decodeMessage(_ data: Data) throws -> LiveLinkMessage {
         try PropertyListDecoder().decode(LiveLinkMessage.self, from: data)
     }
 
-    private static func bigEndianBytes(_ value: UInt32) -> Data {
-        Data((0..<4).reversed().map { UInt8((value >> ($0 * 8)) & 0xff) })
+    private static func bigEndianBytes<T: FixedWidthInteger>(_ value: T) -> Data {
+        withUnsafeBytes(of: value.bigEndian) { Data($0) }
     }
 
-    private static func bigEndianBytes(_ value: UInt64) -> Data {
-        Data((0..<8).reversed().map { UInt8((value >> ($0 * 8)) & 0xff) })
-    }
-
-    private static func readUInt32(_ data: Data, at offset: Int) -> UInt32 {
+    private static func readInteger<T: FixedWidthInteger>(_ type: T.Type, _ data: Data, at offset: Int) -> T {
         let start = data.startIndex + offset
-        return data[start ..< start + 4].reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
-    }
-
-    private static func readUInt64(_ data: Data, at offset: Int) -> UInt64 {
-        let start = data.startIndex + offset
-        return data[start ..< start + 8].reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+        let bytes = data[start ..< start + MemoryLayout<T>.size]
+        return T(bigEndian: bytes.withUnsafeBytes { $0.loadUnaligned(as: T.self) })
     }
 }
