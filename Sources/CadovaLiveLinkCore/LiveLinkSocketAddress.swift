@@ -1,6 +1,4 @@
 import Foundation
-
-#if canImport(Darwin)
 import Darwin
 
 /// Shared `sockaddr_un` construction for both `LiveLinkClient` (connecting) and `LiveLinkHost`
@@ -24,4 +22,3 @@ public enum LiveLinkSocketAddress {
         }
     }
 }
-#endif

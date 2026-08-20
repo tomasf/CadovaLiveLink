@@ -1,7 +1,5 @@
 import Foundation
 import CadovaLiveLinkCore
-
-#if os(macOS)
 import Darwin
 
 /// Listens for `LiveLinkMessage` pushes at the well-known live link socket. Intended for a
@@ -168,17 +166,3 @@ public final class LiveLinkHost: @unchecked Sendable {
         state.readSource?.cancel()
     }
 }
-
-#else
-
-/// The live link is macOS-only; on other platforms this type exists so cross-platform code can
-/// reference it unconditionally, but `start()` always throws and no messages are ever received.
-public final class LiveLinkHost: @unchecked Sendable {
-    struct UnsupportedPlatform: Error {}
-
-    public init(onMessage: @escaping @Sendable (LiveLinkMessage) -> Void) {}
-    public func start() throws { throw UnsupportedPlatform() }
-    public func stop() {}
-}
-
-#endif
