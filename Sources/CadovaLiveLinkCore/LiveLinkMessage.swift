@@ -29,6 +29,12 @@ public struct LiveLinkMessage: Sendable, Codable {
     }
 
     public struct Part: Sendable {
+        /// Matches the `partnumber` attribute the sender's `<item>` for this part will get in the
+        /// 3MF file it's about to write, so a receiver can key persistent per-part state (visibility,
+        /// selection) on something stable across both the live push and the file that follows it,
+        /// rather than inventing its own identifier that would agree with neither.
+        public let id: String
+
         public let name: String
 
         /// The raw value of Cadova's `PartSemantic` ("solid", "context", or "visual") — the same
@@ -56,6 +62,7 @@ public struct LiveLinkMessage: Sendable, Codable {
         public let materials: [MaterialEntry]
 
         public init(
+            id: String,
             name: String,
             semantic: String,
             vertices: [Double],
@@ -64,6 +71,7 @@ public struct LiveLinkMessage: Sendable, Codable {
             defaultMaterialIndex: Int32?,
             materials: [MaterialEntry]
         ) {
+            self.id = id
             self.name = name
             self.semantic = semantic
             self.vertices = vertices

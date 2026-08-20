@@ -8,11 +8,12 @@ import Foundation
 /// what keeps this fast; `Data` already has an efficient built-in `Codable` conformance.
 extension LiveLinkMessage.Part: Codable {
     private enum CodingKeys: String, CodingKey {
-        case name, semantic, vertices, triangles, triangleMaterialIndices, defaultMaterialIndex, materials
+        case id, name, semantic, vertices, triangles, triangleMaterialIndices, defaultMaterialIndex, materials
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
         semantic = try container.decode(String.self, forKey: .semantic)
         vertices = try container.decode(Data.self, forKey: .vertices).asArray()
@@ -24,6 +25,7 @@ extension LiveLinkMessage.Part: Codable {
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
         try container.encode(name, forKey: .name)
         try container.encode(semantic, forKey: .semantic)
         try container.encode(vertices.asData(), forKey: .vertices)
