@@ -14,8 +14,6 @@ import Darwin
 /// Built on raw POSIX sockets rather than `Network.framework` — see the comment on
 /// `LiveLinkClient`'s transport for why.
 public final class LiveLinkHost: @unchecked Sendable {
-    struct BindFailed: Error { let errno: Int32 }
-
     private let queue = DispatchQueue(label: "se.tomasf.CadovaLiveLink.host")
     private let onMessage: @Sendable (LiveLinkMessage) -> Void
     private var listenerFD: Int32 = -1
@@ -38,7 +36,7 @@ public final class LiveLinkHost: @unchecked Sendable {
         try? FileManager.default.removeItem(atPath: path)
 
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard fd >= 0 else { throw BindFailed(errno: errno) }
+        guard fd >= 0 else { throw LiveLinkError.bindFailed(errno: errno) }
         // acceptNewConnections() below loops calling accept() until it returns EWOULDBLOCK, to
         // drain every currently-pending connection in one DispatchSource firing — which requires
         // the listening socket to actually be non-blocking. Without this, accept() blocks forever
@@ -62,7 +60,7 @@ public final class LiveLinkHost: @unchecked Sendable {
         }
         guard bindResult == 0 else {
             close(fd)
-            throw BindFailed(errno: errno)
+            throw LiveLinkError.bindFailed(errno: errno)
         }
         // Each connection is short-lived (one message, then closed), so this only needs to absorb
         // a burst of near-simultaneous pushes, not sustained concurrent load — but 8 is too tight:
@@ -71,7 +69,7 @@ public final class LiveLinkHost: @unchecked Sendable {
         // same instant), well within realistic usage.
         guard listen(fd, 64) == 0 else {
             close(fd)
-            throw BindFailed(errno: errno)
+            throw LiveLinkError.bindFailed(errno: errno)
         }
 
         listenerFD = fd

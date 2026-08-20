@@ -6,18 +6,12 @@ import Darwin
 /// (e.g. Cadova Viewer's `LiveLinkHost`), if anything is. Best-effort: when nothing is
 /// listening, `push` returns quickly without doing anything.
 public enum LiveLinkClient {
-    enum SocketFailure: Error {
-        case connect(errno: Int32)
-        case write(errno: Int32)
-    }
-
     /// Bounds a write that never completes (e.g. a listener that accepted but isn't reading),
     /// enforced by the kernel via `SO_SNDTIMEO` rather than a client-side race, since there's no
     /// way to safely interrupt a blocking POSIX `write()` from another thread.
     private static let sendTimeout: TimeInterval = 3
 
     public static func push(_ message: LiveLinkMessage) async throws {
-        guard !LiveLinkSettings.isDisabled else { return }
         guard FileManager.default.fileExists(atPath: LiveLinkEndpoint.socketPath) else { return }
         try await send(message)
     }
@@ -35,7 +29,7 @@ public enum LiveLinkClient {
 
     private static func writeBlocking(_ frame: Data) throws {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard fd >= 0 else { throw SocketFailure.connect(errno: errno) }
+        guard fd >= 0 else { throw LiveLinkError.connectFailed(errno: errno) }
         defer { close(fd) }
 
         var sendTimeoutValue = timeval(tv_sec: Int(sendTimeout), tv_usec: 0)
@@ -51,7 +45,7 @@ public enum LiveLinkClient {
                 connect(fd, sockaddrPtr, socklen_t(MemoryLayout<sockaddr_un>.size))
             }
         }
-        guard connectResult == 0 else { throw SocketFailure.connect(errno: errno) }
+        guard connectResult == 0 else { throw LiveLinkError.connectFailed(errno: errno) }
 
         try frame.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             guard let base = raw.baseAddress else { return }
@@ -60,7 +54,7 @@ public enum LiveLinkClient {
                 let n = write(fd, base + offset, raw.count - offset)
                 if n < 0 {
                     if errno == EINTR { continue }
-                    throw SocketFailure.write(errno: errno)
+                    throw LiveLinkError.writeFailed(errno: errno)
                 }
                 if n == 0 { break }
                 offset += n

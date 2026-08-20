@@ -8,11 +8,6 @@ public enum LiveLinkFraming {
     static let protocolVersion: UInt32 = 1
     public static let headerSize = 16
 
-    public enum FramingError: Error {
-        case invalidMagic
-        case unsupportedVersion(UInt32)
-    }
-
     public static func makeFrame(for message: LiveLinkMessage) throws -> Data {
         let payload = try PropertyListEncoder().encode(message)
         var frame = Data(capacity: headerSize + payload.count)
@@ -26,10 +21,10 @@ public enum LiveLinkFraming {
     /// Parses a `headerSize`-byte header, returning the length of the payload that follows.
     public static func parseHeader(_ data: Data) throws -> Int {
         let magicValue = UInt32(bigEndianData: data, at: 0)
-        guard magicValue == magic else { throw FramingError.invalidMagic }
+        guard magicValue == magic else { throw LiveLinkError.invalidMagic }
 
         let versionValue = UInt32(bigEndianData: data, at: 4)
-        guard versionValue == protocolVersion else { throw FramingError.unsupportedVersion(versionValue) }
+        guard versionValue == protocolVersion else { throw LiveLinkError.unsupportedVersion(versionValue) }
 
         return Int(UInt64(bigEndianData: data, at: 8))
     }

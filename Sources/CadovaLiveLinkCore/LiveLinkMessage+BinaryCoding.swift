@@ -44,7 +44,7 @@ private extension Array where Element: FixedWidthInteger {
 
 private extension Array where Element == Double {
     func asData() -> Data {
-        withUnsafeBufferPointer { Data(buffer: $0) }
+        withUnsafeBufferPointer(Data.init(buffer:))
     }
 }
 
