@@ -11,15 +11,15 @@ public enum LiveLinkEndpoint {
     private static let viewerBundleIdentifier = "se.tomasf.CadovaViewer"
 
     public static var socketPath: String {
-        realHomeDirectory + "/Library/Containers/\(viewerBundleIdentifier)/Data/tmp/livelink.sock"
+        unsandboxedHomeDirectory + "/Library/Containers/\(viewerBundleIdentifier)/Data/tmp/livelink.sock"
     }
 
-    /// The user's real home directory. Needed instead of `NSHomeDirectory()`/`FileManager.homeDirectoryForCurrentUser`,
+    /// The user's real un-sandboxed home directory. Needed instead of `NSHomeDirectory()`
     /// which App Sandbox redirects to the calling app's own container when read from inside a
     /// sandboxed process. Reading straight from the user database instead resolves to the same
     /// real path (`/Users/<name>`) whether this runs from sandboxed Cadova Viewer or unsandboxed
     /// Cadova, which is what lets both sides agree on the same container-relative socket path.
-    private static var realHomeDirectory: String {
+    private static var unsandboxedHomeDirectory: String {
         guard let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir else {
             return NSHomeDirectory()
         }

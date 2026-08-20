@@ -16,35 +16,37 @@ public enum LiveLinkFraming {
     public static func makeFrame(for message: LiveLinkMessage) throws -> Data {
         let payload = try PropertyListEncoder().encode(message)
         var frame = Data(capacity: headerSize + payload.count)
-        frame.append(bigEndianBytes(magic))
-        frame.append(bigEndianBytes(protocolVersion))
-        frame.append(bigEndianBytes(UInt64(payload.count)))
+        frame.append(magic.bigEndianBytes)
+        frame.append(protocolVersion.bigEndianBytes)
+        frame.append(UInt64(payload.count).bigEndianBytes)
         frame.append(payload)
         return frame
     }
 
     /// Parses a `headerSize`-byte header, returning the length of the payload that follows.
     public static func parseHeader(_ data: Data) throws -> Int {
-        let magicValue = readInteger(UInt32.self, data, at: 0)
+        let magicValue = UInt32(bigEndianData: data, at: 0)
         guard magicValue == magic else { throw FramingError.invalidMagic }
 
-        let versionValue = readInteger(UInt32.self, data, at: 4)
+        let versionValue = UInt32(bigEndianData: data, at: 4)
         guard versionValue == protocolVersion else { throw FramingError.unsupportedVersion(versionValue) }
 
-        return Int(readInteger(UInt64.self, data, at: 8))
+        return Int(UInt64(bigEndianData: data, at: 8))
     }
 
     public static func decodeMessage(_ data: Data) throws -> LiveLinkMessage {
         try PropertyListDecoder().decode(LiveLinkMessage.self, from: data)
     }
+}
 
-    private static func bigEndianBytes<T: FixedWidthInteger>(_ value: T) -> Data {
-        withUnsafeBytes(of: value.bigEndian) { Data($0) }
+fileprivate extension FixedWidthInteger {
+    var bigEndianBytes: Data {
+        withUnsafeBytes(of: bigEndian, Data.init)
     }
 
-    private static func readInteger<T: FixedWidthInteger>(_ type: T.Type, _ data: Data, at offset: Int) -> T {
+    init(bigEndianData data: Data, at offset: Int) {
         let start = data.startIndex + offset
-        let bytes = data[start ..< start + MemoryLayout<T>.size]
-        return T(bigEndian: bytes.withUnsafeBytes { $0.loadUnaligned(as: T.self) })
+        let bytes = data[start ..< start + MemoryLayout<Self>.size]
+        self.init(bigEndian: bytes.withUnsafeBytes { $0.loadUnaligned(as: Self.self) })
     }
 }
