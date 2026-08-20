@@ -16,10 +16,16 @@ public struct LiveLinkMessage: Sendable, Codable {
     /// One entry per part/object in the model.
     public let parts: [Part]
 
-    public init(buildUUID: UUID, path: String, parts: [Part]) {
+    /// Descriptive fields also written into the 3MF file's `<metadata>` elements, so a receiver
+    /// applying this push doesn't have to fall back to stale or empty values until it next
+    /// re-reads the file from disk.
+    public let metadata: Metadata
+
+    public init(buildUUID: UUID, path: String, parts: [Part], metadata: Metadata) {
         self.buildUUID = buildUUID
         self.path = path
         self.parts = parts
+        self.metadata = metadata
     }
 
     public struct Part: Sendable {
@@ -93,6 +99,33 @@ public struct LiveLinkMessage: Sendable, Codable {
             self.green = green
             self.blue = blue
             self.alpha = alpha
+        }
+    }
+
+    /// Mirrors Cadova's `Metadata` model option — the same six well-known 3MF metadata fields,
+    /// each optional since none are required.
+    public struct Metadata: Sendable, Codable {
+        public let title: String?
+        public let description: String?
+        public let author: String?
+        public let license: String?
+        public let date: String?
+        public let application: String?
+
+        public init(
+            title: String? = nil,
+            description: String? = nil,
+            author: String? = nil,
+            license: String? = nil,
+            date: String? = nil,
+            application: String? = nil
+        ) {
+            self.title = title
+            self.description = description
+            self.author = author
+            self.license = license
+            self.date = date
+            self.application = application
         }
     }
 }
