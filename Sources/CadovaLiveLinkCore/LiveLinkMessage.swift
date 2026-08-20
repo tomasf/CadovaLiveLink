@@ -2,11 +2,11 @@ import Foundation
 
 /// A model push sent from Cadova to a locally-listening consumer (e.g. Cadova Viewer),
 /// carrying the same mesh/material data that's about to be written to a 3MF file, without
-/// the zip/XML overhead of that file. See ``LiveLinkClient`` and ``LiveLinkServer``.
+/// the zip/XML overhead of that file. See ``LiveLinkClient`` and ``LiveLinkHost``.
 public struct LiveLinkMessage: Sendable, Codable {
     /// The value the sender puts in the 3MF Production Extension's `<build p:UUID="...">`
     /// attribute of the file it writes to `path`, so a receiver can recognize "this on-disk
-    /// file is the one I already applied via LiveLink" without re-reading the file's content.
+    /// file is the one I already applied via the live link" without re-reading the file's content.
     /// It carries no meaning beyond that and is never compared across separate sender processes.
     public let buildUUID: UUID
 

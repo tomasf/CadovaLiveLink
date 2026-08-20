@@ -3,7 +3,7 @@ import Foundation
 import Darwin
 #endif
 
-/// Where a LiveLink listener (e.g. Cadova Viewer) binds its socket, and where a sender
+/// Where a live link listener (e.g. Cadova Viewer) binds its socket, and where a sender
 /// (e.g. Cadova) looks for one. Both sides compute this independently; there's no
 /// discovery or registration step.
 public enum LiveLinkEndpoint {

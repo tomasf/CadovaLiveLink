@@ -4,21 +4,21 @@ import CadovaLiveLinkCore
 #if os(macOS)
 import Darwin
 
-/// Listens for `LiveLinkMessage` pushes at the well-known LiveLink socket. Intended for a
+/// Listens for `LiveLinkMessage` pushes at the well-known live link socket. Intended for a
 /// long-running consumer such as Cadova Viewer: create one instance, call `start()` once
 /// (typically at app launch) and `stop()` on shutdown.
 ///
-/// Only one `LiveLinkServer` can be bound at a time system-wide, since a Unix domain socket
+/// Only one `LiveLinkHost` can be bound at a time system-wide, since a Unix domain socket
 /// has exactly one listener per path — if another process already owns the socket, `start()`
 /// throws and this instance simply never receives anything, which callers should treat as a
 /// non-fatal degradation (e.g. a second app instance still works, just without the fast path).
 ///
 /// Built on raw POSIX sockets rather than `Network.framework` — see the comment on
 /// `LiveLinkClient`'s transport for why.
-public final class LiveLinkServer: @unchecked Sendable {
+public final class LiveLinkHost: @unchecked Sendable {
     struct BindFailed: Error { let errno: Int32 }
 
-    private let queue = DispatchQueue(label: "se.tomasf.CadovaLiveLink.server")
+    private let queue = DispatchQueue(label: "se.tomasf.CadovaLiveLink.host")
     private let onMessage: @Sendable (LiveLinkMessage) -> Void
     private var listenerFD: Int32 = -1
     private var acceptSource: DispatchSourceRead?
@@ -171,9 +171,9 @@ public final class LiveLinkServer: @unchecked Sendable {
 
 #else
 
-/// LiveLink is macOS-only; on other platforms this type exists so cross-platform code can
+/// The live link is macOS-only; on other platforms this type exists so cross-platform code can
 /// reference it unconditionally, but `start()` always throws and no messages are ever received.
-public final class LiveLinkServer: @unchecked Sendable {
+public final class LiveLinkHost: @unchecked Sendable {
     struct UnsupportedPlatform: Error {}
 
     public init(onMessage: @escaping @Sendable (LiveLinkMessage) -> Void) {}

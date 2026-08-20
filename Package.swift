@@ -6,15 +6,15 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "CadovaLiveLinkClient", targets: ["CadovaLiveLinkClient"]),
-        .library(name: "CadovaLiveLinkServer", targets: ["CadovaLiveLinkServer"]),
+        .library(name: "CadovaLiveLinkHost", targets: ["CadovaLiveLinkHost"]),
     ],
     targets: [
         .target(name: "CadovaLiveLinkCore"),
         .target(name: "CadovaLiveLinkClient", dependencies: ["CadovaLiveLinkCore"]),
-        .target(name: "CadovaLiveLinkServer", dependencies: ["CadovaLiveLinkCore"]),
+        .target(name: "CadovaLiveLinkHost", dependencies: ["CadovaLiveLinkCore"]),
         .testTarget(
             name: "CadovaLiveLinkTests",
-            dependencies: ["CadovaLiveLinkCore", "CadovaLiveLinkClient", "CadovaLiveLinkServer"]
+            dependencies: ["CadovaLiveLinkCore", "CadovaLiveLinkClient", "CadovaLiveLinkHost"]
         ),
     ]
 )

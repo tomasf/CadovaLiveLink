@@ -2,7 +2,7 @@ import Foundation
 
 /// Wire framing for a single `LiveLinkMessage`: a fixed 16-byte header (magic, protocol
 /// version, payload length) followed by the encoded payload. Used by both `LiveLinkClient`
-/// and `LiveLinkServer`, which speak over a stream-oriented Unix domain socket connection.
+/// and `LiveLinkHost`, which speak over a stream-oriented Unix domain socket connection.
 public enum LiveLinkFraming {
     static let magic: UInt32 = 0x4c4c_494e // "LLIN"
     static let protocolVersion: UInt32 = 1

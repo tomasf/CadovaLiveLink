@@ -3,7 +3,7 @@ import Foundation
 #if canImport(Darwin)
 import Darwin
 
-/// Shared `sockaddr_un` construction for both `LiveLinkClient` (connecting) and `LiveLinkServer`
+/// Shared `sockaddr_un` construction for both `LiveLinkClient` (connecting) and `LiveLinkHost`
 /// (binding), which otherwise have no reason to depend on each other.
 public enum LiveLinkSocketAddress {
     public struct PathTooLong: Error {}
