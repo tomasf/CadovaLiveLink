@@ -1,10 +1,20 @@
 import Foundation
 
 /// Declares what a running LiveLink host (Cadova Viewer) currently cares about, written to
-/// `LiveLinkEndpoint.statePath` by the host whenever its set of open documents changes, and read by
-/// a sender before it does any real work. This exists so a sender can find out "is anyone watching
-/// this path, and do we even speak compatible protocol versions" from a cheap local file read,
-/// rather than connecting to ask and paying for a round trip on every push.
+/// `LiveLinkEndpoint.statePath` by the host whenever its set of open documents changes.
+///
+/// Nothing reads this file automatically, and nothing should: an earlier version had
+/// `LiveLinkClient` read it on every push to skip building a message for a path the host wasn't
+/// watching. In practice, a sender is typically a freshly rebuilt, unsandboxed binary (e.g. a
+/// SwiftPM executable via `swift run`) with a new code identity on every run — and macOS's TCC
+/// gates *reading file contents* out of another app's sandboxed container (unlike a mere
+/// existence check, or connecting to a Unix socket there, neither of which triggered this), so
+/// that read reappeared as a permission prompt on every single model generation. The
+/// interest-skipping it enabled was only ever measurably worth it at extreme, unrealistic project
+/// sizes anyway (60+ concurrently building models) — nowhere near worth that cost. This type is
+/// kept purely for the host side and for future diagnostics (see `bundleIdentifier`/`buildNumber`/
+/// `processIdentifier` below) — read it interactively/manually if you need it, never automatically
+/// from a sender's normal push path.
 public struct LiveLinkHostState: Sendable, Codable, Equatable {
     /// The protocol version this host speaks, matching `LiveLinkFraming.protocolVersion` as
     /// compiled into the host's build.

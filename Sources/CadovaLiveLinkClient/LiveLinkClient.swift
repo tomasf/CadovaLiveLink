@@ -16,23 +16,6 @@ public enum LiveLinkClient {
         try await send(message)
     }
 
-    /// The host's declared state, read once and cached for the process's whole lifetime — not
-    /// re-read per push. A build's set of pushes should see one consistent view of what the host
-    /// wants, and re-reading per push would just be repeated file I/O for something that changes on
-    /// human timescales (opening/closing a document), not build timescales.
-    public static let hostState: LiveLinkHostState? = LiveLinkHostState.read(fromFileAt: LiveLinkEndpoint.statePath)
-
-    /// Whether it's worth building and sending a message for `path` at all. A missing declaration
-    /// (an older host, or one that hasn't written the file yet) fails open — assume interest rather
-    /// than silently going quiet, since that's a strictly safe fallback to today's behavior. A
-    /// present but version-incompatible or uninterested declaration says skip, before any of the
-    /// real work (evaluating geometry into a wire message) happens.
-    public static func isInterested(inPath path: String) -> Bool {
-        guard let hostState else { return true }
-        guard hostState.isCompatible(senderProtocolVersion: LiveLinkFraming.protocolVersion) else { return false }
-        return hostState.interestedPaths.contains(path)
-    }
-
     private static func send(_ message: LiveLinkMessage) async throws {
         let frame = try LiveLinkFraming.makeFrame(for: message)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
