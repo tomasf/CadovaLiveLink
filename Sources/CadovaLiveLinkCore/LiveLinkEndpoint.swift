@@ -1,20 +1,24 @@
 import Foundation
-import Darwin
 
 /// Where a live link listener (Cadova Viewer) binds its socket, and where a sender
 /// (e.g. Cadova) looks for one. Both sides compute this independently; there's no
 /// discovery or registration step.
 public enum LiveLinkEndpoint {
-    /// Cadova Viewer is sandboxed, so it can't create a socket file under `/tmp` — its socket
-    /// necessarily lives inside its own container (`~/Library/Containers/<bundle-id>/Data/LiveLink/`).
-    /// This is that bundle identifier; there's no bundle-agnostic path both sides could reach instead.
+    /// Used to namespace the directory; there's no path both sides could otherwise agree on
+    /// without hardcoding something app-specific.
     private static let viewerBundleIdentifier = "se.tomasf.CadovaViewer"
 
     /// Both `socketPath` and `statePath` live here, so they're created and removed together —
     /// `LiveLinkHost.start()`/`stop()` and `LiveLinkHostState.write(toFileAt:)` each create this
-    /// directory on demand rather than assuming it exists.
+    /// directory on demand rather than assuming it exists. Plain `/tmp` rather than a per-app
+    /// container: Cadova Viewer used to be sandboxed, which meant its socket had to live inside
+    /// its own container (`~/Library/Containers/<bundle-id>/Data/`) — but that made this file
+    /// reachable only by crossing a sandboxed app's container boundary, which macOS's TCC gates
+    /// for some kinds of access (see the `LiveLinkHostState` comment) in ways that are opaque
+    /// enough to be impossible to fully rule out for every case. Cadova Viewer no longer
+    /// sandboxes itself, so there's no longer a container to route around.
     private static var directory: String {
-        unsandboxedHomeDirectory + "/Library/Containers/\(viewerBundleIdentifier)/Data/LiveLink"
+        "/tmp/\(viewerBundleIdentifier).LiveLink"
     }
 
     public static var socketPath: String {
@@ -22,22 +26,8 @@ public enum LiveLinkEndpoint {
     }
 
     /// Where the host declares its `LiveLinkHostState` (protocol compatibility, open document
-    /// paths) — a sender reads this file directly instead of connecting to ask, so it can skip
-    /// building and sending a message entirely when nothing would want it. Kept alongside
-    /// `socketPath` so both files live and disappear together.
+    /// paths) — kept alongside `socketPath` so both files live and disappear together.
     public static var statePath: String {
         directory + "/host-state.json"
-    }
-
-    /// The user's real un-sandboxed home directory. Needed instead of `NSHomeDirectory()`
-    /// which App Sandbox redirects to the calling app's own container when read from inside a
-    /// sandboxed process. Reading straight from the user database instead resolves to the same
-    /// real path (`/Users/<name>`) whether this runs from sandboxed Cadova Viewer or unsandboxed
-    /// Cadova, which is what lets both sides agree on the same container-relative socket path.
-    private static var unsandboxedHomeDirectory: String {
-        guard let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir else {
-            return NSHomeDirectory()
-        }
-        return String(cString: dir)
     }
 }
