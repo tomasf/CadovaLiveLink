@@ -21,10 +21,29 @@ public struct LiveLinkHostState: Sendable, Codable, Equatable {
     /// worth building a message for.
     public let interestedPaths: [String]
 
-    public init(protocolVersion: UInt32, minimumCompatibleProtocolVersion: UInt32, interestedPaths: [String]) {
+    /// The host's bundle identifier, build number (`CFBundleVersion`), and process ID. Not used by
+    /// any current logic — carried along because this kind of thing reliably turns out useful later
+    /// for diagnosing or working around a specific host build's quirks (e.g. gating a workaround by
+    /// build number, or telling a stale file left behind by a crashed process apart from a live one
+    /// by checking whether `processIdentifier` still refers to a running process).
+    public let bundleIdentifier: String
+    public let buildNumber: String
+    public let processIdentifier: Int32
+
+    public init(
+        protocolVersion: UInt32,
+        minimumCompatibleProtocolVersion: UInt32,
+        interestedPaths: [String],
+        bundleIdentifier: String,
+        buildNumber: String,
+        processIdentifier: Int32
+    ) {
         self.protocolVersion = protocolVersion
         self.minimumCompatibleProtocolVersion = minimumCompatibleProtocolVersion
         self.interestedPaths = interestedPaths
+        self.bundleIdentifier = bundleIdentifier
+        self.buildNumber = buildNumber
+        self.processIdentifier = processIdentifier
     }
 
     /// Whether `senderProtocolVersion` falls within the range this host declares it accepts.

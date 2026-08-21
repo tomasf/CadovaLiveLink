@@ -48,15 +48,27 @@ struct LiveLinkFramingTests {
 }
 
 struct LiveLinkHostStateTests {
+    /// Fills in placeholder values for the fields a given test isn't exercising.
+    static func makeState(protocolVersion: UInt32, minimumCompatibleProtocolVersion: UInt32, interestedPaths: [String]) -> LiveLinkHostState {
+        LiveLinkHostState(
+            protocolVersion: protocolVersion,
+            minimumCompatibleProtocolVersion: minimumCompatibleProtocolVersion,
+            interestedPaths: interestedPaths,
+            bundleIdentifier: "se.tomasf.CadovaViewer",
+            buildNumber: "1",
+            processIdentifier: 1
+        )
+    }
+
     @Test func `accepts a sender version within the declared range`() {
-        let state = LiveLinkHostState(protocolVersion: 3, minimumCompatibleProtocolVersion: 1, interestedPaths: [])
+        let state = Self.makeState(protocolVersion: 3, minimumCompatibleProtocolVersion: 1, interestedPaths: [])
         #expect(state.isCompatible(senderProtocolVersion: 1))
         #expect(state.isCompatible(senderProtocolVersion: 2))
         #expect(state.isCompatible(senderProtocolVersion: 3))
     }
 
     @Test func `rejects a sender version outside the declared range`() {
-        let state = LiveLinkHostState(protocolVersion: 3, minimumCompatibleProtocolVersion: 2, interestedPaths: [])
+        let state = Self.makeState(protocolVersion: 3, minimumCompatibleProtocolVersion: 2, interestedPaths: [])
         #expect(!state.isCompatible(senderProtocolVersion: 1))
         #expect(!state.isCompatible(senderProtocolVersion: 4))
     }
@@ -68,7 +80,7 @@ struct LiveLinkHostStateTests {
             .path
         defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
 
-        let state = LiveLinkHostState(
+        let state = Self.makeState(
             protocolVersion: 1,
             minimumCompatibleProtocolVersion: 1,
             interestedPaths: ["/tmp/a.3mf", "/tmp/b.3mf"]
