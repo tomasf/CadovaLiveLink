@@ -1,20 +1,17 @@
 import Foundation
 
 /// Declares what a running LiveLink host (Cadova Viewer) currently cares about, written to
-/// `LiveLinkEndpoint.statePath` by the host whenever its set of open documents changes.
+/// `LiveLinkEndpoint.statePath` by the host whenever its set of open documents changes, and read
+/// by `LiveLinkClient` before it does any real work — see `LiveLinkClient.isInterested(inPath:)`.
 ///
-/// Nothing reads this file automatically, and nothing should: an earlier version had
-/// `LiveLinkClient` read it on every push to skip building a message for a path the host wasn't
-/// watching. In practice, a sender is typically a freshly rebuilt, unsandboxed binary (e.g. a
-/// SwiftPM executable via `swift run`) with a new code identity on every run — and macOS's TCC
-/// gates *reading file contents* out of another app's sandboxed container (unlike a mere
-/// existence check, or connecting to a Unix socket there, neither of which triggered this), so
-/// that read reappeared as a permission prompt on every single model generation. The
-/// interest-skipping it enabled was only ever measurably worth it at extreme, unrealistic project
-/// sizes anyway (60+ concurrently building models) — nowhere near worth that cost. This type is
-/// kept purely for the host side and for future diagnostics (see `bundleIdentifier`/`buildNumber`/
-/// `processIdentifier` below) — read it interactively/manually if you need it, never automatically
-/// from a sender's normal push path.
+/// This used to be sender-side-unreadable: a sender is typically a freshly rebuilt, unsandboxed
+/// binary (e.g. a SwiftPM executable via `swift run`) with a new code identity on every run, and
+/// when the host's socket/state file lived inside its sandboxed container, macOS's TCC gated
+/// *reading file contents* out of another app's container (unlike a mere existence check, or
+/// connecting to a Unix socket there) — so the read reappeared as a permission prompt on every
+/// single model generation. That's why the host no longer sandboxes itself (see
+/// `LiveLinkEndpoint`): both files live in plain `/tmp` now, no container boundary to cross, and
+/// this read is safe again.
 public struct LiveLinkHostState: Sendable, Codable, Equatable {
     /// The protocol version this host speaks, matching `LiveLinkFraming.protocolVersion` as
     /// compiled into the host's build.
