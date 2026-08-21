@@ -46,3 +46,43 @@ struct LiveLinkFramingTests {
         }
     }
 }
+
+struct LiveLinkHostStateTests {
+    @Test func `accepts a sender version within the declared range`() {
+        let state = LiveLinkHostState(protocolVersion: 3, minimumCompatibleProtocolVersion: 1, interestedPaths: [])
+        #expect(state.isCompatible(senderProtocolVersion: 1))
+        #expect(state.isCompatible(senderProtocolVersion: 2))
+        #expect(state.isCompatible(senderProtocolVersion: 3))
+    }
+
+    @Test func `rejects a sender version outside the declared range`() {
+        let state = LiveLinkHostState(protocolVersion: 3, minimumCompatibleProtocolVersion: 2, interestedPaths: [])
+        #expect(!state.isCompatible(senderProtocolVersion: 1))
+        #expect(!state.isCompatible(senderProtocolVersion: 4))
+    }
+
+    @Test func `round-trips through an atomic file write and read`() throws {
+        let path = FileManager.default.temporaryDirectory
+            .appendingPathComponent("livelink-state-test-\(UUID().uuidString)")
+            .appendingPathComponent("livelink.state")
+            .path
+        defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
+
+        let state = LiveLinkHostState(
+            protocolVersion: 1,
+            minimumCompatibleProtocolVersion: 1,
+            interestedPaths: ["/tmp/a.3mf", "/tmp/b.3mf"]
+        )
+        try state.write(toFileAt: path)
+
+        let decoded = LiveLinkHostState.read(fromFileAt: path)
+        #expect(decoded == state)
+    }
+
+    @Test func `reading a missing file returns nil rather than throwing`() {
+        let path = FileManager.default.temporaryDirectory
+            .appendingPathComponent("livelink-state-does-not-exist-\(UUID().uuidString)")
+            .path
+        #expect(LiveLinkHostState.read(fromFileAt: path) == nil)
+    }
+}

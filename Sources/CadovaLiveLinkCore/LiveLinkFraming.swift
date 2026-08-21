@@ -5,7 +5,12 @@ import Foundation
 /// and `LiveLinkHost`, which speak over a stream-oriented Unix domain socket connection.
 public enum LiveLinkFraming {
     static let magic: UInt32 = 0x4c4c_494e // "LLIN"
-    static let protocolVersion: UInt32 = 1
+
+    /// The wire protocol version this build speaks. Also read by `LiveLinkHostState` (a host
+    /// declares this as its own version; a sender compares its own copy against a host's declared
+    /// compatible range) — public so both sides of that comparison can see the same value this
+    /// framing actually enforces.
+    public static let protocolVersion: UInt32 = 1
     public static let headerSize = 16
 
     public static func makeFrame(for message: LiveLinkMessage) throws -> Data {
