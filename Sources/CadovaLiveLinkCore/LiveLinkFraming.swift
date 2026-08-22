@@ -41,7 +41,7 @@ public enum LiveLinkFraming {
 
 fileprivate extension FixedWidthInteger {
     var bigEndianBytes: Data {
-        withUnsafeBytes(of: bigEndian, Data.init)
+        withUnsafeBytes(of: bigEndian) { Data($0) }
     }
 
     init(bigEndianData data: Data, at offset: Int) {
