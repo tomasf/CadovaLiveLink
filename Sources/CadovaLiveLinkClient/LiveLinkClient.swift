@@ -38,13 +38,13 @@ public enum LiveLinkClient {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             DispatchQueue.global(qos: .userInitiated).async {
                 continuation.resume(with: Result {
-                    try writeBlocking(frame)
+                    try writeBlocking(frame, toSocketAt: LiveLinkEndpoint.socketPath)
                 })
             }
         }
     }
 
-    private static func writeBlocking(_ frame: Data) throws {
+    internal static func writeBlocking(_ frame: Data, toSocketAt path: String) throws {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { throw LiveLinkError.connectFailed(errno: errno) }
         defer { close(fd) }
@@ -52,7 +52,12 @@ public enum LiveLinkClient {
         var sendTimeoutValue = timeval(tv_sec: Int(sendTimeout), tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &sendTimeoutValue, socklen_t(MemoryLayout<timeval>.size))
 
-        let path = LiveLinkEndpoint.socketPath
+        // A host that closes the connection before reading the whole frame would otherwise
+        // raise SIGPIPE on the next write and kill the sending process. With this set, the
+        // write fails with EPIPE instead, which surfaces as `writeFailed`.
+        var noSigPipe: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe, socklen_t(MemoryLayout<Int32>.size))
+
         var addr = sockaddr_un()
         addr.sun_family = sa_family_t(AF_UNIX)
         try LiveLinkSocketAddress.setPath(path, on: &addr)

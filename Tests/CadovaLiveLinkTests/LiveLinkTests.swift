@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import CadovaLiveLinkCore
+@testable import CadovaLiveLinkClient
 
 struct LiveLinkFramingTests {
     @Test func `round-trips a message through frame encode and decode`() throws {
@@ -96,5 +97,54 @@ struct LiveLinkHostStateTests {
             .appendingPathComponent("livelink-state-does-not-exist-\(UUID().uuidString)")
             .path
         #expect(LiveLinkHostState.read(fromFileAt: path) == nil)
+    }
+}
+
+struct LiveLinkClientTests {
+    /// A listener at a private path that accepts one connection and closes it without reading.
+    final class ClosingListener: @unchecked Sendable {
+        let path: String
+        private let fd: Int32
+
+        init() throws {
+            path = "/tmp/cadova-livelink-test-\(getpid()).sock"
+            unlink(path)
+            fd = socket(AF_UNIX, SOCK_STREAM, 0)
+            var addr = sockaddr_un()
+            addr.sun_family = sa_family_t(AF_UNIX)
+            try LiveLinkSocketAddress.setPath(path, on: &addr)
+            let bindResult = withUnsafePointer(to: &addr) { pointer in
+                pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    bind(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+                }
+            }
+            guard bindResult == 0, listen(fd, 1) == 0 else { throw LiveLinkError.bindFailed(errno: errno) }
+
+            let listenerFD = fd
+            Thread.detachNewThread {
+                let client = accept(listenerFD, nil, nil)
+                if client >= 0 { close(client) }
+            }
+        }
+
+        deinit {
+            close(fd)
+            unlink(path)
+        }
+    }
+
+    @Test func `a host closing mid-frame fails the write instead of raising SIGPIPE`() throws {
+        let listener = try ClosingListener()
+        // Far larger than the socket buffer, so the write is still in progress when the
+        // listener closes the connection
+        let frame = Data(count: 16 << 20)
+
+        // Before SO_NOSIGPIPE was set, this killed the test process with signal 13
+        #expect {
+            try LiveLinkClient.writeBlocking(frame, toSocketAt: listener.path)
+        } throws: { error in
+            guard case LiveLinkError.writeFailed = error else { return false }
+            return true
+        }
     }
 }
